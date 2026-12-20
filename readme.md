@@ -1,99 +1,74 @@
 # FraudLens
 
-[![CI](https://github.com/JaiAakash21/acentra-Goodfellas/actions/workflows/ci.yml/badge.svg)](https://github.com/JaiAakash21/acentra-Goodfellas/actions/workflows/ci.yml) ![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white) ![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+Explainable, deterministic fraud decision and investigation platform — Team Goodfellas, Acentra Build to Care hackathon.
 
-An explainable, configurable fraud decision and reviewer platform built for the Acentra Build to Care hackathon.
+## Run locally (recommended)
 
-## Overview
+Requirements: Python 3.12+, Node 22+, npm. Start two terminals in the project directory.
 
-FraudLens evaluates financial transactions against configurable, rule-based detection policies in real time. Instead of relying solely on black-box scoring, it generates transparent, metric-level evidence breakdowns for every triggered rule. Reviewers can investigate flagged anomalies, triage cases through a dedicated review queue, and trace end-to-end decisions with full audit logging.
+**Terminal 1 — API with synthetic seed data and persistent local SQLite:**
 
-## Key Features
-
-- **VEL001 (Velocity Spike)**: Flags rapid transaction frequency surges within short time windows.
-- **AMT001 (Amount Anomaly)**: Detects transactions significantly exceeding historical spending baselines.
-- **GEO001 (Impossible Travel)**: Calculates geodesic speed between consecutive locations to catch physical transit anomalies.
-- **NIGHT001 (Off-Hours Activity)**: Identifies high-value transactions initiated outside normal operational hours.
-- **Explainable Evidence**: Delivers plain-language, evidence-backed breakdowns for each triggered rule.
-- **Review Queue & Investigation Docket**: Reviewer console with risk filtering, transaction dossiers, spatial hops, and one-click adjudication (`REVIEWED` / `CLEARED`).
-- **Rule Studio & Attack Simulator**: Declarative policy editor with live enable/disable toggles and 5 synthetic attack scenario generators.
-- **Audit Workflow**: Chronological event tracking from initial ingestion to analyst adjudication.
-
-## Architecture
-
-```
-React Console → FastAPI Backend → Fraud Engine → Database / Mock Persistence → Notification Mock
-```
-
-Transactions are received by FastAPI, transformed into engine models, evaluated across active rules in the Fraud Engine, and scored by the risk aggregator. For hackathon demonstration purposes, persistent storage includes a resilient local database fallback and cloud notifications (AWS SNS/SES) are mocked by default.
-
-## Tech Stack
-
-- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Lucide React, Recharts
-- **Backend**: FastAPI, Python 3, Pydantic v2
-- **Engine**: Python, Rule Registry, Generic Evaluator, Risk Aggregator
-- **Demo / Infrastructure**: SQLite / PostgreSQL fallback persistence, Mock AWS SNS/SES
-
-## Risk Scoring
-
-- **0–29**: LOW (Auto-approved / Safe)
-- **30–59**: MEDIUM (Monitored / Under Review)
-- **60–79**: HIGH (Flagged for Review)
-- **80–100**: CRITICAL (Quarantined / Immediate Review)
-
-### Multi-Signal Scoring Example:
-- `VEL001` (Velocity Spike): **+30**
-- `AMT001` (Amount Anomaly): **+25**
-- `GEO001` (Impossible Travel): **+30**
-- **Composite Score**: **85 / 100 &rarr; CRITICAL**
-
-## Demo Flow
-
-```
-Transaction → Rule Evaluation → Risk Score → Review Queue → Investigation → Audit
-```
-
-1. **Transaction**: Ingested via API, the `/transactions/new` form, or pre-configured scenarios.
-2. **Rule Evaluation**: Evaluated against active rules (`VEL001`, `AMT001`, `GEO001`, `NIGHT001`).
-3. **Risk Score**: Compiled by the aggregator into a 0–100 score and categorical risk tier.
-4. **Review Queue**: Flagged cases are queued at `/reviews` for triage.
-5. **Investigation**: Analysts review evidence cards, spatial transit vectors, and submit decisions.
-6. **Audit**: System and analyst actions are permanently recorded in the audit trail.
-
-## Quickstart
-
-### Backend
 ```bash
-pip install -r backend/requirements.txt -r backend/requirements-dev.txt
-uvicorn backend.app.main:app --reload --port 8000
+python -m pip install -r backend/requirements.txt -r backend/requirements-dev.txt
 ```
-- API Docs: `http://127.0.0.1:8000/docs`
 
-### Frontend
+PowerShell:
+
+```powershell
+$env:DATABASE_URL="sqlite:///./fraudlens.db"
+$env:AUTO_SEED="true"
+python -m uvicorn app.main:app --app-dir backend --port 8000
+```
+
+macOS/Linux:
+
 ```bash
-npm install
-npm run dev
+DATABASE_URL=sqlite:///./fraudlens.db AUTO_SEED=true python -m uvicorn app.main:app --app-dir backend --port 8000
 ```
-- Console: `http://localhost:5173`
 
-## Validation
-
-- **Engine Unit Tests**: 15/15 passing (`python -m pytest tests/ -v`)
-- **Frontend Build**: TypeScript type-check and Vite production bundle passing (`npm run build`)
-
-## Team
-
-**Team Goodfellas** (Acentra Build to Care Hackathon)
-
-## Public sample-data demo
-
-The [GitHub Pages demo](https://jaiaakash21.github.io/acentra-Goodfellas/) runs the reviewer console with the repository's synthetic transaction data. It exercises the queue, investigation views, rule controls, and simulator in the browser. The URL uses hash navigation so case pages load on static hosting. The live FastAPI integration requires a separately hosted backend and is not part of this sample-data deployment.
-
-To reproduce the demo build:
+**Terminal 2 — frontend:**
 
 ```bash
 npm ci
-VITE_PAGES_DEMO=true VITE_USE_MOCK=true npm run build -- --base=/acentra-Goodfellas/
+npm run dev
 ```
 
-Publish the resulting `dist` directory to the `gh-pages` branch and configure GitHub Pages to serve its root.
+Open http://localhost:5173. API documentation: http://localhost:8000/docs.
+
+For PostgreSQL, set DATABASE_URL to your PostgreSQL connection string (see backend/.env.example). PostgreSQL must be reachable; connection errors are not silently replaced with local data. Notification delivery is mocked unless configured for AWS. Data is synthetic by default. This is a local development/portfolio application, not a production banking deployment: authentication, authorization, rate limiting, production migrations, currency normalization and security review are required before exposure to real transactions.
+
+## Features
+
+- Dashboard: database-derived counts, rolling 24-hour activity, risk distribution and recent events.
+- Transaction submission, searchable review queue, risk/status filters, CSV export of returned rows (up to 500).
+- Evidence-led investigation: historical rule results, per-rule risk contributions, human review/clear workflow, audit timeline.
+- Rule studio: configure, create, edit, toggle, replay draft or saved policies against stored transactions, delete custom policies. Built-in policies can be disabled rather than deleted.
+- Scenario simulator: generates new synthetic customers, evaluates the active engine, returns actual scores and records the synthetic transactions. The simulator is not an isolated sandbox; use a development database.
+- Searchable audit log with CSV export (latest 500 events).
+- Responsive, dark workspace; persistent connection settings; route-level code splitting; explicit offline/demo mode (sample data is temporary, not the real engine).
+
+## Architecture
+
+React / TypeScript / Vite → FastAPI → deterministic rule registry and aggregator → SQLAlchemy → PostgreSQL or explicit local SQLite.
+Transactions and review decisions are persisted with audit records. Rule replay is read-only. Scenarios intentionally persist synthetic transactions.
+
+Risk bands from the engine: LOW 0–24, MEDIUM 25–59, HIGH 60–79, CRITICAL 80–100. The sum of triggered rule weights is capped at 100. VEL001 checks velocity, AMT001 checks amount anomalies, GEO001 checks impossible geography, and CONDITION policies support declarative logic.
+
+## Validation
+
+```bash
+npm run build
+python -m pytest -q
+```
+
+The upgraded source was built with TypeScript and Vite and passed 29 backend/engine tests using SQLite, including regression tests for dynamic scenario scoring, dashboard trends, search and rule deletion/audit. Browser smoke test passed for the dashboard, rule create/edit/replay/delete, simulator, investigation, activity log and CSV export; tested on a 1440px desktop and 390px mobile viewport. PostgreSQL and AWS were not tested against live services. 
+
+## Portfolio demonstration
+
+1. Start the seeded application and open the overview.
+2. Run a multi-signal scenario; inspect the evidence and score.
+3. Open the review queue and record a reviewer decision.
+4. Create a condition policy, replay it against historical data, and toggle it.
+5. Open the audit log and export the records.
+
+Original repository: https://github.com/JaiAakash21/acentra-Goodfellas (source revision d4d4edff9d18e05914bd80348e05e229e8ddb42c). This archive is an upgraded working copy; the original GitHub repository was not changed.
